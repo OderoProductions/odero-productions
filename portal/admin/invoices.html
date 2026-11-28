@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="portal-role" content="admin">
+  <!-- Security policy. GitHub Pages cannot send real HTTP headers, so this
+       meta tag is the enforcement point. No inline scripts: every script is a
+       file on this site. Inline styles are allowed because the portal sets
+       a few sizes from JavaScript. Everything loads from this site only. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0F0D0B">
+  <meta name="robots" content="noindex">
+  <title>Accounting | Odero Productions Portal</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/brand/favicon.svg">
+  <link rel="stylesheet" href="../base.css?v=20261128a">
+  <link rel="stylesheet" href="../portal.css?v=20261128a">
+</head>
+<body>
+
+  <header class="portal-top">
+    <div class="portal-top-inner">
+      <a class="wordmark" href="../../" aria-label="Odero Productions, back to the main site"><img class="wordmark-logo" src="../../assets/brand/odero-logo-compact-on-dark.svg" alt="Odero Productions" width="114" height="30"></a>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <a href="index.html">Dashboard</a>
+        <a href="projects.html">Projects</a>
+        <a href="galleries.html">Galleries</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="invoices.html" aria-current="page">Accounting</a>
+        <a href="contracts.html">Contracts</a>
+        <a href="clients.html">Clients</a>
+        <a href="crm.html">CRM</a>
+      </nav>
+      <div class="portal-top-right">
+        <div class="bell-wrap">
+          <button class="bell-btn" id="bell-btn" type="button" aria-label="Notifications" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-count" id="bell-count" hidden></span>
+          </button>
+          <div class="bell-panel" id="bell-panel" hidden>
+            <div class="bell-panel-head">Notifications
+              <button class="link-quiet" id="bell-read-all" type="button">Mark all read</button>
+            </div>
+            <ol class="bell-list" id="bell-list"></ol>
+          </div>
+        </div>
+        <a href="../" target="_blank" rel="noopener">Client view</a>
+        <button class="link-quiet" id="export-data" type="button" style="font-size:0.8rem;">Back up</button>
+        <button class="link-quiet" id="import-data" type="button" style="font-size:0.8rem;">Restore</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="link-quiet" id="reset-all" type="button" style="font-size:0.8rem;">Reset demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-shell">
+    <header>
+      <h1 class="portal-h1">Accounting</h1>
+      <p class="portal-sub">Invoices, what's outstanding and what's overdue. Due dates appear on the schedule.</p>
+    </header>
+    <section class="portal-section" aria-label="Totals">
+      <div class="overview" id="invoice-totals"></div>
+    </section>
+    <section class="portal-section" aria-labelledby="inv-h">
+      <h2 id="inv-h">Invoices</h2>
+      <div class="panel table-wrap">
+        <table class="ptable" id="invoice-table">
+          <thead><tr>
+            <th scope="col">Invoice</th><th scope="col">Client</th><th scope="col">Issued</th>
+            <th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col"></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details class="adder" id="inv-builder">
+        <summary>New invoice</summary>
+        <div class="adder-body">
+          <form class="portal-form" id="build-invoice" novalidate>
+            <div class="field">
+              <label for="bi-client">Client</label>
+              <select id="bi-client" name="clientId" required></select>
+            </div>
+            <div class="field">
+              <label for="bi-number">Invoice number</label>
+              <input id="bi-number" name="number" type="text" required>
+            </div>
+            <div class="field">
+              <label for="bi-issued">Issued</label>
+              <input id="bi-issued" name="issued" type="date" required>
+            </div>
+            <div class="field">
+              <label for="bi-due">Due</label>
+              <input id="bi-due" name="due" type="date" required>
+            </div>
+
+            <div class="field field-wide">
+              <label>What it's for</label>
+              <div class="inv-items" id="bi-items"></div>
+              <div class="inv-items-foot">
+                <button class="btn btn-ghost btn-mini" type="button" id="bi-add">+ Add line</button>
+                <select id="bi-preset" aria-label="Add a common line">
+                  <option value="">Add a common line…</option>
+                </select>
+                <span class="inv-total">Total <b id="bi-total">£0.00</b></span>
+              </div>
+            </div>
+
+            <div class="field field-wide">
+              <label for="bi-notes">Note to the client <span class="optional">(optional)</span></label>
+              <textarea id="bi-notes" name="notes" rows="2" placeholder="e.g. Thanks for having us. Your gallery stays live until 10 January."></textarea>
+            </div>
+            <div class="field field-wide">
+              <label for="bi-payment">How to pay</label>
+              <textarea id="bi-payment" name="payment" rows="3" placeholder="Bank transfer to: Odero Productions&#10;Sort code: 00-00-00&#10;Account number: 00000000"></textarea>
+              <label class="agree-row"><input type="checkbox" id="bi-save-payment"> <span>Use these details on every new invoice</span></label>
+              <p class="hint">Until the bank account is open, leave this empty and the invoice says bank details will follow.</p>
+            </div>
+
+            <p class="login-msg field-wide" id="bi-msg" role="status" aria-live="polite" hidden></p>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Save invoice</button>
+              <button class="btn btn-ghost" type="button" id="bi-preview">Preview PDF</button>
+            </div>
+          </form>
+        </div>
+      </details>
+    </section>
+
+    <!-- ================= INCOME & EXPENSES ================= -->
+    <section class="portal-section" aria-labelledby="ledger-h">
+      <h2 id="ledger-h">Income &amp; expenses</h2>
+
+      <div class="cal-bar">
+        <label class="switcher" for="tax-year">Tax year
+          <select id="tax-year"></select>
+        </label>
+        <div class="cal-actions">
+          <button class="btn btn-ghost" type="button" id="export-ledger">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="overview" id="ledger-totals"></div>
+
+      <!-- Month-by-month trend: income vs expenses bars + profit -->
+      <div class="panel" id="monthly-panel" hidden>
+        <p class="monthly-title">Month by month</p>
+        <div class="month-list" id="monthly-breakdown"></div>
+      </div>
+
+      <div class="panel table-wrap">
+        <table class="ptable" id="ledger-table">
+          <thead><tr>
+            <th scope="col">Date</th><th scope="col">Description</th><th scope="col">Category</th>
+            <th scope="col">Client</th><th scope="col">Amount</th><th scope="col"></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p class="preview-note">
+        <strong>For tax.</strong> Paid invoices flow in automatically as income. Only add
+        things that aren't invoiced (sales, and every expense). UK tax years run
+        6&nbsp;April to 5&nbsp;April. Export CSV gives your accountant the lot in one file.
+      </p>
+
+      <details class="adder">
+        <summary>Add income / expense</summary>
+        <div class="adder-body">
+          <form class="portal-form" id="add-tx">
+            <div class="field">
+              <label for="ntx-kind">Type</label>
+              <select id="ntx-kind" name="kind" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ntx-date">Date</label>
+              <input id="ntx-date" name="date" type="date" required>
+            </div>
+            <div class="field field-wide">
+              <label for="ntx-desc">Description</label>
+              <input id="ntx-desc" name="description" type="text" placeholder="e.g. Lens hire for Fight Night" required>
+            </div>
+            <div class="field">
+              <label for="ntx-cat">Category</label>
+              <select id="ntx-cat" name="category" required></select>
+            </div>
+            <div class="field">
+              <label for="ntx-amount">Amount (£)</label>
+              <input id="ntx-amount" name="amount" type="number" min="0.01" step="0.01" required>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Add to ledger</button></div>
+          </form>
+        </div>
+      </details>
+
+      <details class="adder">
+        <summary>Import from spreadsheet (CSV)</summary>
+        <div class="adder-body">
+          <div class="portal-form">
+            <div class="field field-wide">
+              <label for="csv-file">Choose a .csv file</label>
+              <input id="csv-file" type="file" accept=".csv,text/csv">
+            </div>
+            <p class="hint field-wide">
+              Export your sheet as CSV from Excel / Google Sheets / Numbers (File → Download → CSV).
+              Expected columns: <strong>Date, Description, Amount</strong>, plus optional
+              <strong>Type</strong> (income/expense) and <strong>Category</strong>. If there's no
+              Type column, negative amounts are treated as expenses. Dates can be
+              YYYY-MM-DD or DD/MM/YYYY. Re-importing the same file won't create duplicates.
+            </p>
+            <div class="field-wide" id="csv-preview" hidden></div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="button" id="csv-import-btn" hidden>Import rows</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Edit an income/expense entry -->
+  <dialog class="pdialog" id="tx-dialog" aria-labelledby="txd-title">
+    <div class="pdialog-head">
+      <h3 id="txd-title">Entry</h3>
+      <button class="pdialog-close" type="button" data-close="tx-dialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="tx-form">
+        <input type="hidden" name="id">
+        <div class="field">
+          <label for="txd-kind">Type</label>
+          <select id="txd-kind" name="kind">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="txd-date">Date</label>
+          <input id="txd-date" name="date" type="date" required>
+        </div>
+        <div class="field field-wide">
+          <label for="txd-desc">Description</label>
+          <input id="txd-desc" name="description" type="text" required>
+        </div>
+        <div class="field">
+          <label for="txd-cat">Category</label>
+          <select id="txd-cat" name="category"></select>
+        </div>
+        <div class="field">
+          <label for="txd-amount">Amount (£)</label>
+          <input id="txd-amount" name="amount" type="number" min="0.01" step="0.01" required>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save entry</button>
+          <button class="btn btn-ghost" type="button" data-close="tx-dialog">Cancel</button>
+          <button class="btn btn-ghost" type="button" id="txd-delete">Delete</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <footer class="portal-foot">Odero Productions · internal · preview running on demo data saved in this browser</footer>
+  <script src="../preview.js?v=20261128a"></script>
+  <script src="../data.js?v=20261128a"></script>
+  <script src="../store.js?v=20261128a"></script>
+  <script src="../pdf.js?v=20261128a"></script>
+  <script src="../admin.js?v=20261128a"></script>
+  <script src="../invoice-builder.js?v=20261128a"></script>
+</body>
+</html>

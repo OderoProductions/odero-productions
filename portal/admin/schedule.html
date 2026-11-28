@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="portal-role" content="admin">
+  <!-- Security policy. GitHub Pages cannot send real HTTP headers, so this
+       meta tag is the enforcement point. No inline scripts: every script is a
+       file on this site. Inline styles are allowed because the portal sets
+       a few sizes from JavaScript. Everything loads from this site only. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0F0D0B">
+  <meta name="robots" content="noindex">
+  <title>Schedule | Odero Productions Portal</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/brand/favicon.svg">
+  <link rel="stylesheet" href="../base.css?v=20261128a">
+  <link rel="stylesheet" href="../portal.css?v=20261128a">
+</head>
+<body>
+
+  <header class="portal-top">
+    <div class="portal-top-inner">
+      <a class="wordmark" href="../../" aria-label="Odero Productions, back to the main site"><img class="wordmark-logo" src="../../assets/brand/odero-logo-compact-on-dark.svg" alt="Odero Productions" width="114" height="30"></a>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <a href="index.html">Dashboard</a>
+        <a href="projects.html">Projects</a>
+        <a href="galleries.html">Galleries</a>
+        <a href="schedule.html" aria-current="page">Schedule</a>
+        <a href="invoices.html">Accounting</a>
+        <a href="contracts.html">Contracts</a>
+        <a href="clients.html">Clients</a>
+        <a href="crm.html">CRM</a>
+      </nav>
+      <div class="portal-top-right">
+        <div class="bell-wrap">
+          <button class="bell-btn" id="bell-btn" type="button" aria-label="Notifications" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-count" id="bell-count" hidden></span>
+          </button>
+          <div class="bell-panel" id="bell-panel" hidden>
+            <div class="bell-panel-head">Notifications
+              <button class="link-quiet" id="bell-read-all" type="button">Mark all read</button>
+            </div>
+            <ol class="bell-list" id="bell-list"></ol>
+          </div>
+        </div>
+        <a href="../" target="_blank" rel="noopener">Client view</a>
+        <button class="link-quiet" id="export-data" type="button" style="font-size:0.8rem;">Back up</button>
+        <button class="link-quiet" id="import-data" type="button" style="font-size:0.8rem;">Restore</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="link-quiet" id="reset-all" type="button" style="font-size:0.8rem;">Reset demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-shell">
+    <header>
+      <h1 class="portal-h1">Schedule</h1>
+      <p class="portal-sub">Shoot days, deadlines, content, invoices and tasks, all in one view. Pulled live from the board, so nothing is entered twice.</p>
+    </header>
+
+    <section class="portal-section" aria-labelledby="cal-h">
+      <h2 id="cal-h">Calendar</h2>
+
+      <div class="cal-bar">
+        <div class="cal-nav">
+          <button type="button" id="cal-prev" aria-label="Previous month">&larr;</button>
+          <button type="button" id="cal-next" aria-label="Next month">&rarr;</button>
+        </div>
+        <span class="cal-month" id="cal-month">…</span>
+        <button class="cal-today" type="button" id="cal-today-btn">Today</button>
+        <select class="cal-today cal-who" id="cal-who" aria-label="Whose schedule to show"></select>
+        <div class="cal-actions">
+          <button class="btn btn-primary" type="button" id="add-event-btn">Add event</button>
+          <button class="btn btn-ghost" type="button" id="export-ics">Export .ics</button>
+        </div>
+      </div>
+
+      <!-- Which Google account the calendar links open in. Without this,
+           Google picks whichever account the browser signed into first. -->
+      <div class="cal-gsettings">
+        <label for="gcal-account">Add to Google Calendar opens in</label>
+        <input type="email" id="gcal-account" placeholder="you@yourdomain.com" autocomplete="off" spellcheck="false">
+        <span class="gcal-saved" id="gcal-saved" hidden>Saved</span>
+      </div>
+
+      <div class="cal-scroll">
+        <div class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-h"></div>
+      </div>
+
+      <div class="cal-legend" aria-hidden="true">
+        <span><i style="background:#35C46A"></i>Event</span>
+        <span><i style="background:#FF6FB5"></i>Content</span>
+        <span><i style="background:#FF3B30"></i>Shoot</span>
+        <span><i style="background:#FFB020"></i>Delivery due</span>
+        <span><i style="background:#4FA3FF"></i>Task</span>
+        <span><i style="background:#9B7BFF"></i>Invoice due</span>
+      </div>
+      <p class="empty-note">Click any entry to edit it. Shoots and deadlines belong to a project, so editing those moves the project's date on the board too.</p>
+
+      <p class="preview-note">
+        <strong>Google Calendar.</strong> Use <em>Export .ics</em> to import everything in one go
+        (Google Calendar → Settings → Import &amp; export), or add single events with the
+        button on any day below. Automatic two-way sync arrives with the Phase 2 backend.
+      </p>
+    </section>
+
+    <section class="portal-section" aria-labelledby="day-h">
+      <h2 id="day-h">Selected day<span class="count" id="day-label"></span></h2>
+      <div class="day-list" id="day-list"></div>
+    </section>
+
+    <!-- ================= CONTENT PLANNER ================= -->
+    <section class="portal-section" aria-labelledby="posts-h">
+      <h2 id="posts-h">Content planner<span class="count" id="posts-count"></span></h2>
+      <div class="post-list" id="post-list"></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="add-post-btn">Plan a post</button>
+      </div>
+      <p class="preview-note"><strong>How it flows.</strong> Planned posts show on the calendar
+      (pink) and in the Google Calendar / .ics exports. Link the media from Google Drive so
+      posting day is grab-and-go, and move the status along as it gets made:
+      Idea → Drafted → Ready → Posted.</p>
+    </section>
+
+    <!-- ================= TASKS ================= -->
+    <section class="portal-section" aria-labelledby="tasks-h">
+      <h2 id="tasks-h">Tasks<span class="count" id="tasks-count"></span></h2>
+      <div class="task-list" id="task-list"></div>
+      <details class="adder">
+        <summary>Add task</summary>
+        <div class="adder-body">
+          <form class="portal-form" id="add-task">
+            <div class="field field-wide">
+              <label for="nt-title">What needs doing?</label>
+              <input id="nt-title" name="title" type="text" placeholder="e.g. Send first cut to the client" required>
+            </div>
+            <div class="field">
+              <label for="nt-type">Type</label>
+              <select id="nt-type" name="type" required></select>
+            </div>
+            <div class="field">
+              <label for="nt-due">Due</label>
+              <input id="nt-due" name="due" type="date" required>
+            </div>
+            <div class="field">
+              <label for="nt-who">Who</label>
+              <select id="nt-who" name="who"></select>
+            </div>
+            <div class="field">
+              <label for="nt-project">Linked project <span class="optional">(optional)</span></label>
+              <select id="nt-project" name="projectId"></select>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Add task</button></div>
+          </form>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Add / edit a standalone calendar event -->
+  <dialog class="pdialog" id="event-dialog" aria-labelledby="ed-title">
+    <div class="pdialog-head">
+      <h3 id="ed-title">Event</h3>
+      <button class="pdialog-close" type="button" data-close="event-dialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="event-form">
+        <input type="hidden" name="id">
+        <div class="field field-wide">
+          <label for="ed-name">Title</label>
+          <input id="ed-name" name="title" type="text" placeholder="e.g. Content planning" required>
+        </div>
+        <div class="field">
+          <label for="ed-type">Type</label>
+          <select id="ed-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="ed-who">Who</label>
+          <select id="ed-who" name="who"></select>
+        </div>
+        <div class="field">
+          <label for="ed-date">Date</label>
+          <input id="ed-date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="ed-until">Until <span class="optional">(optional)</span></label>
+          <input id="ed-until" name="endDate" type="date">
+        </div>
+        <div class="field">
+          <label for="ed-start">Start <span class="optional">(optional)</span></label>
+          <input id="ed-start" name="time" type="time">
+        </div>
+        <div class="field">
+          <label for="ed-end">End <span class="optional">(optional)</span></label>
+          <input id="ed-end" name="endTime" type="time">
+        </div>
+        <div class="field field-wide">
+          <label for="ed-client">Client <span class="optional">(optional)</span></label>
+          <select id="ed-client" name="clientId"></select>
+        </div>
+        <div class="field field-wide">
+          <label for="ed-notes">Notes <span class="optional">(optional)</span></label>
+          <textarea id="ed-notes" name="notes" rows="2"></textarea>
+        </div>
+        <p class="hint">Leave the times blank for an all-day entry. For anything over
+          several days, like being away, set the last day in Until.</p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save event</button>
+          <button class="btn btn-ghost" type="button" data-close="event-dialog">Cancel</button>
+          <button class="btn btn-ghost" type="button" id="ed-delete" hidden>Delete</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+
+  <!-- Move a project's shoot date / deadline -->
+  <dialog class="pdialog" id="pdate-dialog" aria-labelledby="pd2-title">
+    <div class="pdialog-head">
+      <h3 id="pd2-title">Project date</h3>
+      <button class="pdialog-close" type="button" data-close="pdate-dialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="pdate-form">
+        <input type="hidden" name="id">
+        <input type="hidden" name="field">
+        <p class="field-wide" id="pd2-what"></p>
+        <div class="field field-wide">
+          <label for="pd2-date">Date</label>
+          <input id="pd2-date" name="date" type="date" required>
+        </div>
+        <p class="hint">This belongs to a project, so changing it here updates the board as well.</p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save date</button>
+          <button class="btn btn-ghost" type="button" data-close="pdate-dialog">Cancel</button>
+          <a class="btn btn-ghost" id="pd2-open" href="index.html">Open on board</a>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+
+  <!-- Plan / edit a content post -->
+  <dialog class="pdialog" id="post-dialog" aria-labelledby="pod-title">
+    <div class="pdialog-head">
+      <h3 id="pod-title">Plan a post</h3>
+      <button class="pdialog-close" type="button" data-close="post-dialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="post-form">
+        <input type="hidden" name="id">
+        <div class="field field-wide">
+          <label for="pod-name">What's the post?</label>
+          <input id="pod-name" name="title" type="text" placeholder="e.g. Behind the scenes at the summit" required>
+        </div>
+        <div class="field">
+          <label for="pod-platform">Platform</label>
+          <select id="pod-platform" name="platform"></select>
+        </div>
+        <div class="field">
+          <label for="pod-status">Status</label>
+          <select id="pod-status" name="status"></select>
+        </div>
+        <div class="field">
+          <label for="pod-date">Post date</label>
+          <input id="pod-date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="pod-time">Time <span class="optional">(optional)</span></label>
+          <input id="pod-time" name="time" type="time">
+        </div>
+        <div class="field field-wide">
+          <label for="pod-media">Media link <span class="optional">(Google Drive etc)</span></label>
+          <input id="pod-media" name="mediaLink" type="url" placeholder="https://drive.google.com/…">
+        </div>
+        <div class="field field-wide">
+          <label for="pod-project">Linked project <span class="optional">(optional)</span></label>
+          <select id="pod-project" name="projectId"></select>
+        </div>
+        <div class="field field-wide">
+          <label for="pod-notes">Notes <span class="optional">(caption ideas, tags…)</span></label>
+          <textarea id="pod-notes" name="notes" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save post</button>
+          <button class="btn btn-ghost" type="button" data-close="post-dialog">Cancel</button>
+          <button class="btn btn-ghost" type="button" id="pod-delete" hidden>Delete</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Shared task editor (opened from the Tasks page and the calendar) -->
+  <dialog class="pdialog" id="task-dialog" aria-labelledby="td-title">
+    <div class="pdialog-head">
+      <h3 id="td-title">Task</h3>
+      <button class="pdialog-close" type="button" data-close="task-dialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="task-form">
+        <input type="hidden" name="id">
+        <div class="field field-wide">
+          <label for="td-name">What needs doing?</label>
+          <input id="td-name" name="title" type="text" required>
+        </div>
+        <div class="field">
+          <label for="td-type">Type</label>
+          <select id="td-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="td-due">Due</label>
+          <input id="td-due" name="due" type="date" required>
+        </div>
+        <div class="field">
+          <label for="td-who">Who</label>
+          <select id="td-who" name="who"></select>
+        </div>
+        <div class="field">
+          <label for="td-project">Linked project <span class="optional">(optional)</span></label>
+          <select id="td-project" name="projectId"></select>
+        </div>
+        <label class="agree-row field-wide">
+          <input type="checkbox" name="done"><span>Done</span>
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save task</button>
+          <button class="btn btn-ghost" type="button" data-close="task-dialog">Cancel</button>
+          <button class="btn btn-ghost" type="button" id="td-delete">Delete</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <footer class="portal-foot">Odero Productions · internal · preview running on demo data saved in this browser</footer>
+  <script src="../preview.js?v=20261128a"></script>
+  <script src="../data.js?v=20261128a"></script>
+  <script src="../store.js?v=20261128a"></script>
+  <script src="../admin.js?v=20261128a"></script>
+  <script src="../schedule.js?v=20261128a"></script>
+</body>
+</html>

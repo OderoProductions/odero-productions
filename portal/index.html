@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="portal-role" content="client">
+  <!-- Security policy. GitHub Pages cannot send real HTTP headers, so this
+       meta tag is the enforcement point. No inline scripts: every script is a
+       file on this site. Inline styles are allowed because the portal sets
+       a few sizes from JavaScript. Everything loads from this site only. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0F0D0B">
+  <meta name="robots" content="noindex">
+
+  <!-- ============================================================
+       ODERO PRODUCTIONS CLIENT PORTAL — client view (demo data, no sign-in yet)
+       No login yet: the "Previewing as" dropdown stands in for auth.
+       Phase 2 replaces the dropdown with a session and locks
+       /portal/admin/ behind an admin login. All data flows through
+       store.js — that file is the only thing Phase 2 swaps out.
+       ============================================================ -->
+
+  <title>Client Portal | Odero Productions</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+
+
+  <link rel="stylesheet" href="base.css?v=20261128a">
+  <link rel="stylesheet" href="portal.css?v=20261128a">
+</head>
+<body>
+
+  <header class="portal-top">
+    <div class="portal-top-inner">
+      <a class="wordmark" href="../" aria-label="Odero Productions, back to the main site"><img class="wordmark-logo" src="../assets/brand/odero-logo-compact-on-dark.svg" alt="Odero Productions" width="114" height="30"></a>
+      <span class="portal-tag">Client Portal</span>
+      <div class="portal-top-right">
+        <label class="switcher admin-only" for="client-switch">Previewing as
+          <select id="client-switch"></select>
+        </label>
+        <a class="admin-only" href="admin/">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-shell">
+    <p class="preview-note admin-only"><strong>Admin preview.</strong> This is what the client sees when they sign in, minus this note, the client switcher and the Admin link, which only you see. Switch client with the dropdown above, or <a href="admin/">go back to admin</a>.</p>
+
+    <header>
+      <h1 class="portal-h1" id="welcome">Welcome</h1>
+      <p class="portal-sub" id="welcome-sub"></p>
+    </header>
+
+    <section class="portal-section" aria-labelledby="feed-h">
+      <h2 id="feed-h">What's new</h2>
+      <div class="panel">
+        <ol class="feed" id="feed"></ol>
+      </div>
+    </section>
+
+    <!-- Photo and video galleries (hides itself when the client has none) -->
+    <section class="portal-section" aria-labelledby="galleries-h" id="galleries-section" hidden>
+      <h2 id="galleries-h">Your galleries<span class="count" id="galleries-count"></span></h2>
+      <div class="gallery-cards" id="galleries"></div>
+    </section>
+
+    <section class="portal-section" aria-labelledby="projects-h">
+      <h2 id="projects-h">Your projects<span class="count" id="projects-count"></span></h2>
+      <div class="project-cards" id="projects"></div>
+    </section>
+
+    <!-- Phase 4: contracts (section hides itself when the client has none) -->
+    <section class="portal-section" aria-labelledby="contracts-h" id="contracts-section" hidden>
+      <h2 id="contracts-h">Contracts</h2>
+      <div class="project-cards" id="contracts"></div>
+    </section>
+
+    <section class="portal-section" aria-labelledby="invoices-h">
+      <h2 id="invoices-h">Invoices</h2>
+      <div class="panel table-wrap">
+        <table class="ptable" id="invoices">
+          <thead>
+            <tr><th scope="col">Invoice</th><th scope="col">Issued</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-foot">
+    Odero Productions · Worthing, Sussex · questions? <a class="link-quiet" href="mailto:info@oderoproductions.com">Email us</a>
+  </footer>
+
+  <!-- Phase 4: contract signing dialog (mock signature — Phase 2 adds real e-sign) -->
+  <dialog class="pdialog" id="contract-dialog" aria-labelledby="cd-title">
+    <div class="pdialog-head">
+      <h3 id="cd-title">Contract</h3>
+      <button class="pdialog-close" type="button" data-close="contract-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="sign-form">
+        <input type="hidden" name="contractId">
+        <div class="field-wide contract-body" id="cd-body"></div>
+        <div class="field field-wide">
+          <label for="cd-name">Your full name</label>
+          <input id="cd-name" name="signerName" type="text" autocomplete="name" required>
+        </div>
+        <div class="field field-wide">
+          <label id="cd-sig-label">Sign here</label>
+          <div class="sig-box">
+            <canvas class="sig-pad" id="cd-sig" aria-labelledby="cd-sig-label" role="img"></canvas>
+            <span class="sig-line" aria-hidden="true"></span>
+            <span class="sig-hint" id="cd-sig-hint" aria-hidden="true">Draw your signature with your finger or mouse</span>
+            <button class="sig-clear" type="button" id="cd-sig-clear">Clear</button>
+          </div>
+        </div>
+        <label class="agree-row field-wide">
+          <input type="checkbox" name="agree" required>
+          <span>I've read this agreement and I'm happy to go ahead. I agree that signing here is the same as signing on paper.</span>
+        </label>
+        <p class="login-msg field-wide" id="cd-msg" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Sign agreement</button>
+          <button class="btn btn-ghost" type="button" data-close="contract-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Phase 4: pre-shoot brief dialog -->
+  <dialog class="pdialog" id="brief-dialog" aria-labelledby="bd-title">
+    <div class="pdialog-head">
+      <h3 id="bd-title">Pre-shoot brief</h3>
+      <button class="pdialog-close" type="button" data-close="brief-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="brief-form">
+        <input type="hidden" name="briefId">
+        <div class="field field-wide">
+          <label for="bd-goal">What should this content achieve?</label>
+          <input id="bd-goal" name="goal" type="text" placeholder="e.g. Sell next year's tickets, recruit staff, show what we do" required>
+        </div>
+        <div class="field field-wide">
+          <label for="bd-capture">People &amp; moments we must capture</label>
+          <textarea id="bd-capture" name="mustCapture" rows="3" placeholder="Speakers, an award, a product reveal, sponsors' stands…" required></textarea>
+        </div>
+        <div class="field field-wide">
+          <label for="bd-access">Location, timings &amp; access notes</label>
+          <textarea id="bd-access" name="access" rows="3" placeholder="Where to park, who to ask for on arrival, when doors open…" required></textarea>
+        </div>
+        <div class="field field-wide">
+          <label for="bd-handles">Social handles to tag <span class="optional">(optional)</span></label>
+          <input id="bd-handles" name="handles" type="text" placeholder="@yourcompany, @speakers…">
+        </div>
+        <div class="field field-wide">
+          <label for="bd-extra">Anything else? <span class="optional">(optional)</span></label>
+          <textarea id="bd-extra" name="extra" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Send brief</button>
+          <button class="btn btn-ghost" type="button" data-close="brief-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Phase 4: quick review dialog -->
+  <dialog class="pdialog" id="review-dialog" aria-labelledby="rd-title">
+    <div class="pdialog-head">
+      <h3 id="rd-title">How did we do?</h3>
+      <button class="pdialog-close" type="button" data-close="review-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="pdialog-body">
+      <form class="portal-form" id="review-form">
+        <input type="hidden" name="projectId">
+        <fieldset class="field field-wide" style="border:0;">
+          <legend style="font-size:0.8rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--paper-60);margin-bottom:8px;">Your rating</legend>
+          <div class="stars" id="rd-stars"></div>
+        </fieldset>
+        <div class="field field-wide">
+          <label for="rd-quote">A line we could quote <span class="optional">(optional)</span></label>
+          <textarea id="rd-quote" name="quote" rows="2" placeholder="What did the content do for you?"></textarea>
+        </div>
+        <label class="agree-row field-wide">
+          <input type="checkbox" name="allowPublic">
+          <span>You can use my words (and first name) on your site and socials.</span>
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Send review</button>
+          <button class="btn btn-ghost" type="button" data-close="review-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <script src="preview.js?v=20261128a"></script>
+  <script src="data.js?v=20261128a"></script>
+  <script src="store.js?v=20261128a"></script>
+  <script src="pdf.js?v=20261128a"></script>
+  <script src="signature-pad.js?v=20261128a"></script>
+  <script src="portal.js?v=20261128a"></script>
+</body>
+</html>

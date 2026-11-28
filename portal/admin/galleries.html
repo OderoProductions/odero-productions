@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="portal-role" content="admin">
+  <!-- Security policy. GitHub Pages cannot send real HTTP headers, so this
+       meta tag is the enforcement point. No inline scripts: every script is a
+       file on this site. Inline styles are allowed because the portal sets
+       a few sizes from JavaScript. Everything loads from this site only. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0F0D0B">
+  <meta name="robots" content="noindex">
+  <title>Galleries | Odero Productions Portal</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/brand/favicon.svg">
+  <link rel="stylesheet" href="../base.css?v=20261128a">
+  <link rel="stylesheet" href="../portal.css?v=20261128a">
+</head>
+<body>
+
+  <header class="portal-top">
+    <div class="portal-top-inner">
+      <a class="wordmark" href="../../" aria-label="Odero Productions, back to the main site"><img class="wordmark-logo" src="../../assets/brand/odero-logo-compact-on-dark.svg" alt="Odero Productions" width="114" height="30"></a>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <a href="index.html">Dashboard</a>
+        <a href="projects.html">Projects</a>
+        <a href="galleries.html" aria-current="page">Galleries</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="invoices.html">Accounting</a>
+        <a href="contracts.html">Contracts</a>
+        <a href="clients.html">Clients</a>
+        <a href="crm.html">CRM</a>
+      </nav>
+      <div class="portal-top-right">
+        <div class="bell-wrap">
+          <button class="bell-btn" id="bell-btn" type="button" aria-label="Notifications" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-count" id="bell-count" hidden></span>
+          </button>
+          <div class="bell-panel" id="bell-panel" hidden>
+            <div class="bell-panel-head">Notifications
+              <button class="link-quiet" id="bell-read-all" type="button">Mark all read</button>
+            </div>
+            <ol class="bell-list" id="bell-list"></ol>
+          </div>
+        </div>
+        <a href="../" target="_blank" rel="noopener">Client view</a>
+        <button class="link-quiet" id="export-data" type="button" style="font-size:0.8rem;">Back up</button>
+        <button class="link-quiet" id="import-data" type="button" style="font-size:0.8rem;">Restore</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="link-quiet" id="reset-all" type="button" style="font-size:0.8rem;">Reset demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-shell">
+
+    <div>
+      <h1 class="portal-h1">Galleries</h1>
+      <p class="portal-sub">Client galleries for photos and films. Drop a folder to make one, copy a link, or change one below.</p>
+    </div>
+
+    <p class="login-msg is-ok g-flash" id="g-flash" role="status" aria-live="polite" hidden></p>
+
+    <section class="portal-section">
+      <details class="adder" id="new-gallery">
+        <summary id="form-head">New gallery</summary>
+        <div class="adder-body">
+          <form class="portal-form" id="gallery-form" novalidate>
+            <label class="field field-wide" id="title-field">
+              <span>Title</span>
+              <input type="text" id="g-title" maxlength="120" placeholder="Summit 2026 photos" autocomplete="off">
+            </label>
+            <label class="field field-wide" id="foldername-field" hidden>
+              <span>Folder name in the gallery</span>
+              <input type="text" id="g-folder" maxlength="80" placeholder="Videos" autocomplete="off">
+            </label>
+            <div class="form-contents" id="new-only">
+              <label class="field">
+                <span>Client</span>
+                <select id="g-client"><option value="">Loading clients…</option></select>
+              </label>
+              <div class="form-contents new-client" id="g-new-client" hidden>
+                <label class="field">
+                  <span>New client's name</span>
+                  <input type="text" id="g-nc-name" maxlength="120" placeholder="André Roberto" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>Email (optional, add it later)</span>
+                  <input type="email" id="g-nc-email" maxlength="160" placeholder="name@example.com" autocomplete="off">
+                </label>
+              </div>
+              <label class="field">
+                <span>Online for</span>
+                <select id="g-days">
+                  <option value="30">30 days</option>
+                  <option value="60">60 days</option>
+                  <option value="90" selected>90 days</option>
+                  <option value="180">6 months</option>
+                  <option value="365">1 year</option>
+                  <option value="never">No expiry</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Downloads</span>
+                <select id="g-hold">
+                  <option value="">Open straight away</option>
+                  <option value="1">Previews only until I unlock them</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>Note to the client (optional)</span>
+                <textarea id="g-message" rows="3" maxlength="1200" placeholder="Thanks for having us. Here are the photos and films from the day..."></textarea>
+              </label>
+            </div>
+
+            <div class="field-wide dropzone" id="dropzone">
+              <p class="dz-title">Drop a folder or files here</p>
+              <p class="dz-sub">Subfolders become folders in the gallery, each with its own cover and Download all.
+                Or <button type="button" class="link-quiet" id="pick-folder">choose a folder</button>
+                or <button type="button" class="link-quiet" id="pick-files">choose files</button>.</p>
+              <input type="file" id="folder-input" webkitdirectory multiple hidden>
+              <input type="file" id="files-input" multiple hidden>
+            </div>
+            <p class="field-wide dz-summary" id="dz-summary" hidden></p>
+            <p class="field-wide hint">Photos and normal MP4 or H.264 videos get previews. Anything this browser can't show
+              (ProRes, RAW, HEIC on Chrome) still goes up as a download. Keep this tab open while it uploads.</p>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="g-submit" disabled>Create gallery</button>
+              <button class="btn btn-ghost" type="button" id="g-reset">Clear</button>
+            </div>
+          </form>
+
+          <div class="upload-progress" id="upload-progress" hidden>
+            <p class="up-stage" id="up-stage">Getting ready</p>
+            <div class="up-bar"><span id="up-fill"></span></div>
+            <p class="up-detail" id="up-detail"></p>
+          </div>
+
+          <div class="upload-done" id="upload-done" hidden>
+            <p id="done-lead">Gallery ready.</p>
+            <p class="done-link"><a id="done-link" href="#" target="_blank" rel="noopener"></a></p>
+            <button class="btn btn-primary" type="button" id="done-copy">Copy link</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="portal-section">
+      <h2>All galleries <span class="count" id="g-count"></span></h2>
+      <div class="g-list" id="gallery-list"><p class="empty-note">Loading galleries…</p></div>
+    </section>
+
+  </main>
+
+  <dialog class="pdialog" id="client-dialog" aria-labelledby="cd-title">
+    <div class="pdialog-head"><h3 id="cd-title">Client for this gallery</h3></div>
+    <div class="pdialog-body portal-form">
+      <label class="field field-wide">
+        <span>Client</span>
+        <select id="cd-client"></select>
+      </label>
+      <div class="form-contents" id="cd-new" hidden>
+        <label class="field">
+          <span>New client's name</span>
+          <input type="text" id="cd-nc-name" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Email (optional, add it later)</span>
+          <input type="email" id="cd-nc-email" maxlength="160" autocomplete="off">
+        </label>
+      </div>
+      <p class="login-msg is-error field-wide" id="cd-msg" hidden></p>
+      <div class="form-actions g-dialog-actions">
+        <button class="btn btn-primary" type="button" id="cd-ok">Save</button>
+        <button class="btn btn-ghost" type="button" id="cd-cancel">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="pdialog" id="g-dialog" aria-labelledby="gd-title">
+    <div class="pdialog-head"><h3 id="gd-title">Are you sure?</h3></div>
+    <div class="pdialog-body">
+      <p class="g-dialog-text" id="gd-body"></p>
+      <textarea class="g-dialog-input" id="gd-text" rows="4" hidden></textarea>
+      <div class="form-actions g-dialog-actions">
+        <button class="btn btn-primary" type="button" id="gd-ok">OK</button>
+        <button class="btn btn-ghost" type="button" id="gd-cancel">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="portal-foot">Odero Productions · internal · preview running on demo data saved in this browser</footer>
+  <script src="../preview.js?v=20261128a"></script>
+  <script src="../data.js?v=20261128a"></script>
+  <script src="../store.js?v=20261128a"></script>
+  <script src="../admin.js?v=20261128a"></script>
+  <script src="../galleries.js?v=20261128a"></script>
+</body>
+</html>

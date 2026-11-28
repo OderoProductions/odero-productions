@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Client galleries. The gallery id lives in the #hash, so it never reaches
+       the web server or a Referer header. For now the files and the manifest
+       come from the demo gallery service running in this browser
+       (gallery-demo-sw.js, started by portal/preview.js), so a gallery is only
+       visible in the browser that made it. Unlisted, not indexed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0F0D0B">
+  <title>Your gallery | Odero Productions</title>
+  <!-- Sharing. The gallery id lives in the #hash, which no server ever sees,
+       so a link preview is the same card for every client. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Odero Productions">
+  <meta property="og:title" content="Your gallery from Odero Productions">
+  <meta property="og:description" content="Photos and video from your shoot. Watch it, ask for a change, download it.">
+  <meta property="og:url" content="https://oderoproductions.com/gallery/">
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg">
+  <link rel="stylesheet" href="gallery.css?v=20261128a">
+  <script src="../portal/preview.js?v=20261128a"></script>
+  <script src="gallery.js?v=20261128a" defer></script>
+</head>
+<body>
+
+  <header class="bar">
+    <div class="bar-inner wrap">
+      <a class="wordmark" href="../" aria-label="Odero Productions home"><img class="wordmark-logo" src="../assets/brand/odero-logo-compact-on-dark.svg" alt="Odero Productions" width="114" height="30"></a>
+      <div class="bar-actions">
+      <a class="btn btn-ghost btn-sm btn-icon" href="https://www.instagram.com/oderoproductions/" target="_blank" rel="noopener" aria-label="Odero Productions on Instagram"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
+      <a class="btn btn-primary btn-sm" id="download-all" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+        <span>Download all</span><span class="btn-meta" id="download-all-size"></span>
+      </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+
+    <!-- A client's mark, large, above everything (manifest.theme) -->
+    <div class="client-band" id="client-band" hidden>
+      <img id="client-band-logo" alt="" decoding="async">
+    </div>
+
+    <section class="intro frame" id="intro">
+      <button class="crumb" id="crumb" type="button" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        <span id="crumb-text">All folders</span>
+      </button>
+      <h1 class="title" id="title">Loading<span class="dot">.</span></h1>
+      <p class="osd" id="meta"></p>
+      <p class="notice" id="notice" hidden>Downloads open once the invoice is paid.</p>
+      <p class="message" id="message" hidden></p>
+    </section>
+
+    <section class="block" id="folders" hidden>
+      <h2 class="block-head">Folders<span class="dot">.</span><span class="block-count" id="folders-count"></span></h2>
+      <div class="folder-grid" id="folder-grid"></div>
+    </section>
+
+    <section class="block" id="videos" hidden>
+      <h2 class="block-head" id="videos-head">Videos<span class="dot">.</span><span class="block-count" id="videos-count"></span></h2>
+      <div class="video-row" id="video-row"></div>
+      <!-- When a gallery labels its videos ("Highlight videos", "Social edits"),
+           the head and row above give way to one of each per label. -->
+      <div id="video-groups"></div>
+      <!-- Shown only when the gallery has notes switched on (manifest.notes) -->
+      <aside class="howto" id="howto" hidden>
+        <h3>Need a change<span class="dot">?</span></h3>
+        <ol>
+          <li>Click the video to open it. It fills the screen, with the comments beside it.</li>
+          <li>Play to the moment you want to talk about and pause there.</li>
+          <li>Type what you'd like changed. The time is attached for you, so we know exactly where you mean. Untick it if your note is about the whole edit.</li>
+          <li>Add your name and press <strong>Comment</strong>. Comments already left show as marks under the video; click one to jump straight to that moment.</li>
+        </ol>
+        <p>Each comment comes straight to us by email, and the thread stays on the video so you can see what's already been sent. Send as many as you like. It's easier for us in one round than a few at a time. To keep a copy, use the green <strong>Download</strong> button at the top of that screen.</p>
+      </aside>
+    </section>
+
+    <section class="block" id="photos" hidden>
+      <h2 class="block-head">Photos<span class="dot">.</span><span class="block-count" id="photos-count"></span></h2>
+      <div class="justified" id="grid"></div>
+    </section>
+
+    <section class="block" id="files" hidden>
+      <h2 class="block-head">Files<span class="dot">.</span><span class="block-count" id="files-count"></span></h2>
+      <ul class="file-list" id="file-list"></ul>
+    </section>
+
+    <section class="block review" id="review" hidden>
+      <h2 class="block-head">Leave a review<span class="dot">.</span></h2>
+      <form class="review-form" id="review-form" novalidate>
+        <p class="review-intro">How did we do? A few words go a long way for us.</p>
+        <fieldset class="stars" id="stars">
+          <legend class="review-label">Your rating</legend>
+          <label class="star"><input type="radio" name="stars" value="1"><span class="sr-only">1 star</span><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.8-4.83 4.5 1.24 6.5L12 17.4l-5.81 3.15 1.24-6.5L2.6 9.55l6.55-.8z"/></svg></label>
+          <label class="star"><input type="radio" name="stars" value="2"><span class="sr-only">2 stars</span><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.8-4.83 4.5 1.24 6.5L12 17.4l-5.81 3.15 1.24-6.5L2.6 9.55l6.55-.8z"/></svg></label>
+          <label class="star"><input type="radio" name="stars" value="3"><span class="sr-only">3 stars</span><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.8-4.83 4.5 1.24 6.5L12 17.4l-5.81 3.15 1.24-6.5L2.6 9.55l6.55-.8z"/></svg></label>
+          <label class="star"><input type="radio" name="stars" value="4"><span class="sr-only">4 stars</span><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.8-4.83 4.5 1.24 6.5L12 17.4l-5.81 3.15 1.24-6.5L2.6 9.55l6.55-.8z"/></svg></label>
+          <label class="star"><input type="radio" name="stars" value="5"><span class="sr-only">5 stars</span><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.95 6.55.8-4.83 4.5 1.24 6.5L12 17.4l-5.81 3.15 1.24-6.5L2.6 9.55l6.55-.8z"/></svg></label>
+        </fieldset>
+        <label class="review-label" for="review-text">Your review</label>
+        <textarea class="field" id="review-text" rows="5" maxlength="2000" placeholder="What did you think?"></textarea>
+        <label class="review-label" for="review-name">Your name</label>
+        <input class="field" id="review-name" type="text" maxlength="80" autocomplete="name">
+        <label class="check"><input type="checkbox" id="review-consent"><span>Happy for Odero Productions to share this review</span></label>
+        <p class="review-error" id="review-error" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit" id="review-send" disabled>Send review</button>
+      </form>
+      <div class="review-thanks" id="review-thanks" hidden>
+        <p class="thanks-stars" id="thanks-stars" aria-hidden="true"></p>
+        <p class="thanks-title" id="thanks-title">Thank you<span class="dot">.</span></p>
+        <p class="thanks-text">We really appreciate you taking the time.</p>
+      </div>
+    </section>
+
+    <section class="usage" id="usage" hidden>
+      <h2 class="usage-head">Usage<span class="dot">.</span></h2>
+      <p>These photos and videos are owned by Odero Productions and protected by copyright. You're welcome to use them to promote yourself and your business, including social media, your website and printed material, and to share them with the people featured and your team. Please don't sell them or license them to anyone else, or use them in paid adverts without asking us first. A tag to @oderoproductions when you post is always appreciated.</p>
+    </section>
+
+    <section class="state" id="state" hidden>
+      <p class="state-text" id="state-text"></p>
+      <div class="state-actions">
+        <a class="btn btn-primary" href="https://www.instagram.com/oderoproductions/" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>Message us on Instagram</span></a>
+        <a class="btn btn-ghost" href="mailto:info@oderoproductions.com">info@oderoproductions.com</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot wrap">
+    <p class="foot-line">Film the moments you can&rsquo;t repeat<span class="dot">.</span></p>
+    <p class="foot-links"><a class="foot-ig" href="https://www.instagram.com/oderoproductions/" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>@oderoproductions</span></a><a href="mailto:info@oderoproductions.com">info@oderoproductions.com</a></p>
+  </footer>
+
+  <!-- Review view: the video large on the left, what's been asked for on the
+       right, and the playhead deciding which moment a comment belongs to. -->
+  <div class="vreview" id="vreview" role="dialog" aria-modal="true" aria-label="Video review" hidden>
+    <div class="rv-head">
+      <span class="rv-title" id="rv-title"></span>
+      <span class="rv-meta" id="rv-meta"></span>
+      <div class="rv-tools">
+        <a class="btn btn-primary btn-sm rv-get" id="rv-download">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          <span>Download</span><span class="btn-meta" id="rv-size"></span>
+        </a>
+        <button class="rv-btn" id="rv-close" type="button" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="rv-body">
+      <div class="rv-stage">
+        <video id="rv-video" playsinline controls controlslist="nodownload"></video>
+        <div class="rv-track" id="rv-track" aria-hidden="true"></div>
+      </div>
+
+      <aside class="rv-side">
+        <h3 class="rv-side-head">Comments<span class="rv-count" id="rv-count"></span></h3>
+        <ul class="rv-list" id="rv-list"></ul>
+        <form class="rv-form" id="rv-form">
+          <label class="rv-stamp">
+            <input type="checkbox" id="rv-at" checked>
+            <span id="rv-at-text">at 0:00</span>
+          </label>
+          <textarea class="field rv-text" id="rv-text" rows="3" maxlength="2000"
+                    placeholder="What would you like changed? Play to the moment you mean, then type."></textarea>
+          <div class="rv-send">
+            <input class="field rv-name" id="rv-name" type="text" maxlength="80" placeholder="Your name">
+            <button class="btn btn-primary btn-sm" id="rv-send" type="submit">Comment</button>
+          </div>
+          <p class="review-error" id="rv-error" role="alert" hidden></p>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <div class="lb-bar">
+      <span class="lb-count" id="lb-count"></span>
+      <span class="lb-name" id="lb-name"></span>
+      <a class="btn btn-ghost btn-sm lb-dl" id="lb-dl">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+        <span>Download</span>
+      </a>
+      <button class="lb-btn lb-close" id="lb-close" type="button" aria-label="Close">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+      <div class="lb-track" id="lb-track">
+        <div class="lb-slide"><img class="lb-img" alt="" draggable="false"></div>
+        <div class="lb-slide"><img class="lb-img" alt="" draggable="false"></div>
+        <div class="lb-slide"><img class="lb-img" alt="" draggable="false"></div>
+      </div>
+    </div>
+    <button class="lb-btn lb-nav lb-prev" id="lb-prev" type="button" aria-label="Previous photo">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="lb-btn lb-nav lb-next" id="lb-next" type="button" aria-label="Next photo">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div class="lb-strip" id="lb-strip" aria-label="All photos"></div>
+  </div>
+
+</body>
+</html>
