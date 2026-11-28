@@ -48,6 +48,39 @@ All text in the SVGs is converted to outlines, so they work with no font install
    `data-video` ID (the Cloudflare Stream video ID).
 3. Copy a tile in `index.html` (search `SELECTED WORK`) and point it at the new page.
 
+## Client portal and galleries (demo, no sign-in yet)
+
+Built from the Jolero portal, page for page, restyled in the Odero palette.
+
+| Page | Address |
+|---|---|
+| Client view (with a "Previewing as" switcher) | `/portal/` |
+| Admin dashboard | `/portal/admin/` |
+| Projects, Galleries, Schedule, Accounting, Contracts, Clients, CRM | `/portal/admin/*.html` |
+| A client gallery | `/gallery/#name/<id>` |
+
+How it runs for now:
+
+- **No sign-in.** `portal/preview.js` stands in for Jolero's `auth.js` and
+  treats everyone as the admin.
+- **Records are saved in the browser.** `portal/store.js` is Jolero's
+  database store with the database swapped for a stand-in that keeps the
+  records in localStorage (search `LOCAL DATABASE`). Each device has its own
+  copy. "Reset demo" in the admin header puts the sample data back.
+- **Sample data** (clients, projects, invoices, contracts, calendar, CRM) is
+  in `portal/data.js`, with the dropdown lists. All names are made up, and
+  dates are worked out from today so it always looks current.
+- **Galleries** run on `gallery-demo-sw.js`, a service worker that answers
+  the same requests as Jolero's gallery server and keeps files in the
+  browser's storage. Uploads, Download all (a real zip), notes, reviews and
+  the Edit tab all work, but a gallery only exists in the browser that made
+  it. One sample gallery is built from the photos on the About page.
+- Contract and invoice PDFs are made in the browser by `portal/pdf.js`.
+
+Going live means: a real database (Supabase, as Jolero uses) behind the
+helpers in `store.js`, a real `auth.js` with a login page, and a gallery
+server, then pointing `ODERO_GALLERY_API` in `preview.js` at it.
+
 ## Going live on oderoproductions.com
 
 1. Delete the `<meta name="robots" content="noindex">` line from every HTML file.
@@ -61,5 +94,7 @@ All text in the SVGs is converted to outlines, so they work with no font install
 
 - A Content-Security-Policy meta tag blocks inline scripts and inline
   `style=""` attributes. Keep scripts in `script.js` and styles in `styles.css`.
+  Portal pages allow inline styles (the portal sets some sizes from script),
+  never inline scripts.
 - Videos play from Cloudflare Stream and only load when a visitor presses play.
 - No cookies, analytics or forms. See `privacy.html`.

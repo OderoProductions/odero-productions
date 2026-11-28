@@ -89,10 +89,17 @@ const writeJson = (key, value) => putObject(key, JSON.stringify(value), "applica
 
 /* ---------- the sample gallery, made once ---------- */
 
-let seeded = null;
-function ensureSample() {
-  if (!seeded) seeded = (async () => {
-    if ((await readJson("_state.json", {})).seeded) return;
+/* Checked on every request rather than remembered, so "Reset demo" in the
+   portal (which empties the store) brings the sample straight back. */
+let seeding = null;
+async function ensureSample() {
+  if ((await readJson("_state.json", {})).seeded) return;
+  if (!seeding) seeding = makeSample().finally(() => { seeding = null; });
+  return seeding;
+}
+
+async function makeSample() {
+  {
     const photos = [
       ["west-pier.jpg", 2400, 1600, "West Pier"],
       ["portrait.jpg", 1200, 1800, "Seafront portrait"],
@@ -140,8 +147,7 @@ function ensureSample() {
     };
     await putManifest(SAMPLE_ID, man);
     await writeJson("_state.json", { seeded: true });
-  })().catch((e) => { seeded = null; throw e; });
-  return seeded;
+  }
 }
 
 async function putManifest(id, man) {
